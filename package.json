@@ -4,16 +4,22 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:web": "next dev",
+    "dev:tauri": "tauri dev",
     "build": "next build",
+    "build:web": "next build",
+    "build:tauri": "tauri build",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.10.1",
     "next": "16.1.6",
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.10.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

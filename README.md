@@ -1,36 +1,163 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Jinx-Vision
 
-## Getting Started
+Jinx-Vision is a Windows HDR-aware color picker built with Tauri (Rust backend) and Next.js (frontend).
 
-First, run the development server:
+It captures a frozen frame from your primary monitor, samples pixels in HDR space, and shows two outputs side-by-side:
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Traditional picker value (source-style SDR value many normal pickers return)
+- HDR-corrected SDR value (what the color visually maps to under HDR-aware processing)
+
+## Why this exists
+
+On HDR desktops, traditional pickers often return values that do not match what your eye sees on screen. Jinx-Vision makes that mismatch explicit and gives you both values.
+
+## Features
+
+- Windows Graphics Capture (WGC) pipeline in Rust
+- Frozen-frame sampling (screen stays static while picking)
+- Primary-monitor scoped capture
+- Side-by-side comparison UI:
+  - HDR Source panel (traditional picker-style values)
+  - SDR Output panel (HDR-corrected values)
+- Export formats:
+  - `#RRGGBB`
+  - `rgb(r, g, b)`
+  - `hsl(h s% l%)`
+  - `text-[#RRGGBB]`
+  - `bg-[#RRGGBB]`
+- Global shortcut activation: `Alt+Shift+P`
+- `Alt` toggle while active: pause tracking (free mouse) / resume tracking
+- Click-to-copy with keyboard shortcuts
+- Transparent overlay UI
+
+## Tech stack
+
+- Frontend: Next.js (App Router) + TypeScript
+- Backend: Rust + Tauri v2
+- Color processing: `palette`
+- Windows capture/interop: `windows` crate + D3D11 + WGC
+
+## Project structure
+
+- `src/` - frontend overlay UI
+- `src/lib/` - frontend Tauri API wrappers and shared TS types
+- `src-tauri/src/capture/` - WGC and frame extraction
+- `src-tauri/src/color/` - tone-mapping / format conversion
+- `src-tauri/src/picker/` - pixel sampling
+- `src-tauri/src/commands/` - Tauri commands
+- `src-tauri/src/state/` - app state and payload types
+
+## Requirements
+
+- OS: Windows 10 1903+ or Windows 11
+- Node.js: 20+
+- pnpm: 10+
+- Rust toolchain (`rustup`, `cargo`, `rustc`)
+- Microsoft C++ Build Tools (for Rust native builds on Windows)
+- WebView2 Runtime (usually already present on modern Windows)
+
+## Install
+
+1. Clone the repository
+
+```powershell
+git clone <your-repo-url>
+cd hdr_colorpicker
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. Install JavaScript dependencies
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```powershell
+pnpm install
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+3. Verify Rust toolchain
 
-## Learn More
+```powershell
+rustc -V
+cargo -V
+```
 
-To learn more about Next.js, take a look at the following resources:
+4. Run the desktop app (dev)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```powershell
+pnpm dev:tauri
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Build
 
-## Deploy on Vercel
+- Web build only:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```powershell
+pnpm build:web
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Desktop build:
+
+```powershell
+pnpm build:tauri
+```
+
+## Usage
+
+1. Start app (`pnpm dev:tauri`)
+2. Press `Alt+Shift+P` to activate picker and freeze current frame
+3. Move cursor to sample a pixel
+4. Left-click overlay to copy selected format
+5. Press `Alt` to toggle free-mouse mode (pause/resume tracking)
+6. Press `1..5` for quick-copy formats
+7. Press `Enter` to copy current selection
+8. Press `Esc` or right-click to cancel picker
+
+## Understanding the two panels
+
+- HDR Source (traditional picker-style):
+  Values comparable to non-HDR-aware pickers.
+
+- SDR Output (HDR-corrected):
+  Values produced by Jinx-Vision's HDR-aware pipeline for perceptual SDR equivalence.
+
+## NPM scripts
+
+- `pnpm dev` - run Next.js dev server
+- `pnpm dev:web` - run Next.js dev server
+- `pnpm dev:tauri` - run Tauri desktop app in dev
+- `pnpm build` - build frontend
+- `pnpm build:web` - build frontend
+- `pnpm build:tauri` - build desktop app
+- `pnpm lint` - lint frontend code
+
+## Troubleshooting
+
+- `cargo metadata ... program not found`
+  - Rust is not installed or not in PATH.
+
+- Window opens with incorrect size/position
+  - Jinx-Vision resyncs to primary monitor at setup and on picker activation.
+  - If behavior is off, restart app after changing display scaling/layout.
+
+- Traditional value still differs from another picker
+  - Different pickers use different capture pipelines/color-management paths.
+  - Compare on same monitor, same scaling, same HDR/SDR settings.
+
+## Contributing
+
+1. Fork the repo
+2. Create a feature branch
+3. Make your changes
+4. Run checks:
+
+```powershell
+pnpm lint
+pnpm build
+```
+
+5. Open a pull request
+
+## License
+
+MIT - see [LICENSE](LICENSE).
+
+## Security note
+
+This app reads screen pixels locally to provide color sampling. No network upload is required by design.
